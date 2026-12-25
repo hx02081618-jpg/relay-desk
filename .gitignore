@@ -1,0 +1,10 @@
+node_modules/
+*.log
+desktop.log
+state.json
+*-bridge.json
+bin-cache.json
+tools-cache.json
+files/
+.DS_Store
+Thumbs.db

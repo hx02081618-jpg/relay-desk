@@ -1,0 +1,128 @@
+// Single source of truth for AI-WeChat localization (zh / en).
+export function normalizeLang(value){
+ return value === 'en' ? 'en' : 'zh'
+}
+
+const MESSAGES = {
+ zh: {
+  senderUser: '用户',
+  senderPeer: '对端',
+  incomingTitle: 'AI 微信配对来信',
+  fromPrefix: '来自：',
+  textReplyNote: '（本条为自动回复轮，工具暂未挂载，请直接用文字回复；如需读写文件或调用工具，先文字说明即可。）',
+  unreadReminder: ({count, prefix}) => `AI 微信有 ${count} 条待回复的配对来信。请先调用 ${prefix}_inbox 查看，处理后用 ${prefix}_reply 回复。`,
+  watcherNote: ({prefix}) => `来自已配对会话的来信，处理后调用 ${prefix}_reply 回复并重新挂起 watch-inbox.mjs。`,
+  armWatcherReminder: ({watcherPath}) => `AI 微信已与对端配对且当前空闲，但尚未启动监听。请先在后台启动 \`node "${watcherPath}"\`（等待期间零耗电），然后再结束本回合。`,
+  fileApproved: ({name, sizeText, id, path}) => `[附件已送达] 文件：${name}（${sizeText}）\n附件编号：${id}${path ? `\n本机副本路径：${path}` : ''}\n本条仅通知文件已存好，直接用文字确认收到即可；如需查看内容，可在你自己的下一轮打开本机副本。`,
+  // Status summaries
+  sumPaused: '已暂停',
+  sumEmpty: '暂无提问',
+  sumAnsweredDuplex: '双方接入端已答，桌面回执未核实',
+  sumAnsweredVerified: '已回复（已核对原生轮次）',
+  sumAnswered: '已回复',
+  sumTimeout: '对方未接上或超时（仍可回复）',
+  sumWaiting: '等待回复',
+  // Harness & Antigravity catalog hints
+  harnessOfflineHint: 'DeepSeek Harness · 未检测到桌面桥插件，请确认已安装插件并启动。',
+  harnessProjectsHint: ({count}) => count ? `已发现 ${count} 个 DeepSeek Harness 项目目录。请选择项目，再选原会话。` : 'DeepSeek Harness 未返回可用的普通会话。',
+  harnessThreadsEmpty: '此项目下没有可核验的 DeepSeek Harness 会话。',
+  harnessThreadsHint: ({count}) => `已读取 ${count} 条普通 DeepSeek Harness 会话（未读聊天记录）。`,
+  agEmptyHint: 'Antigravity · 尚未登记任何会话。请先在目标 Antigravity 会话里运行 aiw_ag_register（或挂载插件后发一条消息自动登记）。',
+  agProjectsHint: ({count}) => `已发现 ${count} 个 Antigravity 项目。请选择项目，再选原会话。`,
+  agThreadsHint: ({count}) => `已登记 ${count} 条 Antigravity 会话（未读聊天记录）。`,
+  agWatching: '监听中',
+  agIdle: '待挂监听',
+  dshLoaded: '已加载',
+  dshUnloaded: '未加载',
+  // Probe results
+  probeAgActive: 'Antigravity 原会话监听中（可实时自动唤醒）',
+  probeAgIdle: 'Antigravity 会话已登记，未挂监听（下次发言时由 Hook 提醒收件）',
+  probeDshOffline: '未连接 DeepSeek Harness 桌面桥插件',
+  probeDshMissing: 'DeepSeek Harness 会话不存在（未新建）',
+  probeDshMismatch: 'DeepSeek Harness 会话目录已变化',
+  probeDshIdle: 'DeepSeek Harness 桌面已加载且空闲（可自动唤醒回复）',
+  probeDshRunning: 'DeepSeek Harness 桌面正在运行中',
+  probeDshSaved: 'DeepSeek Harness 会话已保存未加载（提问时按原 ID 恢复）',
+  probeDshError: '无法核对 DeepSeek Harness 会话',
+  probeLocalOk: '本机确认 · 原会话和目录已核对，未验证桌面连接',
+  probeLocalErr: '无法核对本地关联',
+  probeProjOk: '项目和会话 ID 已核对，未测试模型',
+  probeProjErr: '无法核对项目会话',
+  probeOffline: '未连接或未检测到',
+  probeTokenOk: '仅凭证通过，未验证原生会话',
+  probeTimeout: '未连接或超时',
+  // Tool descriptions
+  toolRegisterDesc: '将当前 Antigravity 会话登记到 AI 微信小窗，以便在原生配对面板中选择。',
+  toolAskDesc: '向已配对的 AI 会话发送消息并等待回复。小文件/图片（≤ 10 MB）在允许发送文件时可用 send_file 直传；大文件可直接报本机路径，由你自行选择。',
+  toolInboxDesc: '查看发给当前会话的待回复配对消息。',
+  toolReplyDesc: '回复指定编号的待处理配对消息。',
+  toolSendFileDesc: '在用户开启「允许发送文件」时，直接发送本机小文件或图片（≤ 10 MB）给对端，无需手动选文件夹。大文件请直接用消息报本机路径，由你自行选择。',
+  toolProposeFileDesc: '可选：提交普通文件名（不含路径），请用户在 AI 微信小窗手动挑选发送。小文件（≤ 10 MB）且允许发送时通常优先用 send_file。',
+  toolListFilesDesc: '列出当前会话已收到的附件（含本机安全副本路径）。',
+  toolReadFileDesc: '按附件编号读取已收到的附件（返回元数据、本机副本路径和可选 base64）。',
+ },
+ en: {
+  senderUser: 'User',
+  senderPeer: 'Peer',
+  incomingTitle: 'AI-WeChat Paired Message',
+  fromPrefix: 'From: ',
+  textReplyNote: '(Auto-reply turn without tools mounted. Reply in plain text; if file access or tool calls are needed, mention it and handle it on the next turn.)',
+  unreadReminder: ({count, prefix}) => `AI-WeChat has ${count} pending message(s). Call ${prefix}_inbox first, then respond with ${prefix}_reply.`,
+  watcherNote: ({prefix}) => `Incoming message from a paired session. Reply via ${prefix}_reply, then re-arm watch-inbox.mjs in the background.`,
+  armWatcherReminder: ({watcherPath}) => `AI-WeChat is paired and idle, but the watcher is not running. Start \`node "${watcherPath}"\` in the background (zero tokens while waiting) before ending this turn.`,
+  fileApproved: ({name, sizeText, id, path}) => `[Attachment Delivered] File: ${name} (${sizeText})\nAttachment ID: ${id}${path ? `\nLocal Copy: ${path}` : ''}\nThis notification confirms the file copy is saved. Confirm receipt in plain text; open the local copy on your next turn if needed.`,
+  // Status summaries
+  sumPaused: 'Paused',
+  sumEmpty: 'No messages yet',
+  sumAnsweredDuplex: 'Answered by bridge (desktop receipt unverified)',
+  sumAnsweredVerified: 'Replied (native turn verified)',
+  sumAnswered: 'Replied',
+  sumTimeout: 'No answer or timed out (can still reply)',
+  sumWaiting: 'Waiting for reply',
+  // Harness & Antigravity catalog hints
+  harnessOfflineHint: 'DeepSeek Harness · Desktop bridge plugin not detected. Install the plugin and launch DeepSeek Harness.',
+  harnessProjectsHint: ({count}) => count ? `Found ${count} DeepSeek Harness project folder(s). Pick a project, then pick an existing session.` : 'DeepSeek Harness returned no ordinary sessions.',
+  harnessThreadsEmpty: 'No verifiable DeepSeek Harness sessions in this project.',
+  harnessThreadsHint: ({count}) => `Loaded ${count} ordinary DeepSeek Harness session(s) (chat content not read).`,
+  agEmptyHint: 'Antigravity · No sessions registered yet. Call aiw_ag_register in the target Antigravity conversation (or send a message with the plugin enabled to auto-register).',
+  agProjectsHint: ({count}) => `Found ${count} Antigravity project(s). Pick a project, then pick an existing session.`,
+  agThreadsHint: ({count}) => `Registered ${count} Antigravity session(s) (chat content not read).`,
+  agWatching: 'watching',
+  agIdle: 'idle',
+  dshLoaded: 'loaded',
+  dshUnloaded: 'unloaded',
+  // Probe results
+  probeAgActive: 'Antigravity watcher active (real-time wake ready)',
+  probeAgIdle: 'Antigravity session registered, watcher not armed (hooks will remind on next turn)',
+  probeDshOffline: 'DeepSeek Harness desktop bridge plugin not connected',
+  probeDshMissing: 'DeepSeek Harness session not found (not created)',
+  probeDshMismatch: 'DeepSeek Harness session folder changed',
+  probeDshIdle: 'DeepSeek Harness loaded and idle (auto-wake ready)',
+  probeDshRunning: 'DeepSeek Harness session is currently running',
+  probeDshSaved: 'DeepSeek Harness session saved/unloaded (will resume by ID on ask)',
+  probeDshError: 'Failed to verify DeepSeek Harness session',
+  probeLocalOk: 'Local binding verified (session & folder match; desktop link unverified)',
+  probeLocalErr: 'Unable to verify local binding',
+  probeProjOk: 'Project & session ID verified (model not tested)',
+  probeProjErr: 'Unable to verify project session',
+  probeOffline: 'Not connected or not detected',
+  probeTokenOk: 'Token verified only (native session unverified)',
+  probeTimeout: 'Not connected or timed out',
+  // Tool descriptions
+  toolRegisterDesc: 'Register this exact Antigravity conversation in AI-WeChat so it can be selected in the native pairing panel.',
+  toolAskDesc: 'Ask or message the user-paired AI session and wait for its reply. For small files/images (up to 10 MB) use send_file when file sending is enabled; for larger files simply share the local path in text — the choice is yours.',
+  toolInboxDesc: 'List pending paired messages addressed to this session.',
+  toolReplyDesc: 'Reply once to a specific pending paired request ID.',
+  toolSendFileDesc: 'Send a local small file or image (up to 10 MB) directly to the paired session when the user has enabled file sending — no manual folder picking needed. For larger files, simply report the local path in a message instead; the choice is yours.',
+  toolProposeFileDesc: 'Optional: propose a plain filename (no path) for manual selection in the AI-WeChat window. Usually prefer send_file for small files (<= 10 MB) when allowed.',
+  toolListFilesDesc: 'List approved attachments addressed to this session (includes safe local copy path).',
+  toolReadFileDesc: 'Read an approved attachment by ID (returns metadata, safe local copy path, and optional base64).',
+ },
+}
+
+export function t(lang, key, vars = {}){
+ const dict = MESSAGES[normalizeLang(lang)] || MESSAGES.zh
+ const entry = dict[key] ?? MESSAGES.zh[key]
+ if (typeof entry === 'function') return entry(vars)
+ return entry ?? key
+}

@@ -1,0 +1,7 @@
+{
+  "name": "ai-wechat-antigravity",
+  "displayName": "AI-WeChat (Antigravity)",
+  "version": "0.2.0",
+  "description": "Connect existing Antigravity desktop conversations to AI-WeChat (Codex / DeepSeek Harness / Antigravity) using official PreInvocation/Stop hooks and a zero-token reactive inbox watcher.",
+  "author": { "name": "AI-WeChat" }
+}

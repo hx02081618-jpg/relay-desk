@@ -1,0 +1,9 @@
+{
+  "name": "@local/aiw-exchange-once",
+  "version": "0.3.1",
+  "private": true,
+  "type": "module",
+  "exports": {".":"./index.mjs"},
+  "files": ["index.mjs","bridge.mjs","cordis.patch.yml"],
+  "dsh": {"bundle":{"patch":"./cordis.patch.yml"}}
+}

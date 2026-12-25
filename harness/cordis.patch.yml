@@ -1,0 +1,3 @@
+- insert:
+    - id: aiw-exchange-once
+      name: '@local/aiw-exchange-once'
